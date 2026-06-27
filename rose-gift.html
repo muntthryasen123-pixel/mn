@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>A Rose Just For You</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Great+Vibes&family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  /* ===================== CSS VARIABLES ===================== */
+  :root{
+    --gold: #D4AF37;
+    --gold-light: #F4E5A1;
+    --rose-red: #8a0f1e;
+    --rose-red-light: #c41e3a;
+    --bg-black: #030303;
+    --ease: cubic-bezier(0.65, 0, 0.35, 1);
+    --ease-soft: cubic-bezier(0.45, 0, 0.2, 1);
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html, body{
+    width:100%; height:100%;
+    background: var(--bg-black);
+    overflow:hidden;
+    font-family:'Poppins', sans-serif;
+    color: var(--gold-light);
+  }
+
+  #stage{
+    position:relative;
+    width:100vw; height:100vh;
+    overflow:hidden;
+    background: radial-gradient(ellipse at center, #0a0805 0%, #000000 80%);
+  }
+
+  /* ===================== PARTICLE CANVAS ===================== */
+  #particles{
+    position:absolute; inset:0;
+    width:100%; height:100%;
+    z-index:1;
+    pointer-events:none;
+  }
+
+  /* ===================== ROSE SVG ===================== */
+  #roseWrap{
+    position:absolute;
+    top:50%; left:50%;
+    transform: translate(-50%,-50%);
+    z-index:5;
+    transition: top 2.5s var(--ease), transform 2.5s var(--ease), scale 1.5s var(--ease);
+    filter: drop-shadow(0 0 25px rgba(212,175,55,0.35));
+  }
+  #roseWrap.breeze{
+    animation: breeze 6s ease-in-out infinite;
+  }
+  @keyframes breeze{
+    0%,100%{ transform: translate(-50%,-50%) rotate(0deg); }
+    25%{ transform: translate(-50%,-50%) rotate(1.2deg); }
+    75%{ transform: translate(-50%,-50%) rotate(-1.2deg); }
+  }
+  #roseWrap.toBox{
+    top: 62%;
+    transform: translate(-50%,-50%) scale(0.42);
+  }
+  #roseWrap.hideRose{ opacity:0; transition: opacity .8s ease; }
+  #roseWrap.riseAgain{
+    top:38%;
+    transform: translate(-50%,-50%) scale(0.55);
+    opacity:1;
+    transition: top 2s var(--ease), transform 2s var(--ease), opacity 1.2s ease;
+  }
+  #roseWrap.finalBloom{
+    transform: translate(-50%,-50%) scale(0.95);
+    transition: transform 3s var(--ease-soft);
+  }
+
+  .rose-path{
+    fill:none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .stem{ stroke: #2e5c2e; stroke-width:3; }
+  .leaf{ stroke:#356b35; fill:#2c5c2c; fill-opacity:0; }
+  .petal{
+    stroke: var(--rose-red-light);
+    stroke-width:1.6;
+    fill: var(--rose-red);
+    fill-opacity:0;
+  }
+  .petal-inner{ fill: var(--rose-red-light); }
+
+  .ribbon{
+    stroke: var(--gold);
+    stroke-width:3;
+    fill:none;
+    opacity:0;
+  }
+
+  /* sparkle dots around finished rose */
+  .sparkle{
+    position:absolute;
+    width:4px; height:4px;
+    background: var(--gold-light);
+    border-radius:50%;
+    box-shadow:0 0 8px 2px var(--gold-light);
+    opacity:0;
+    animation: sparkleFlicker 1.8s ease-in-out infinite;
+  }
+  @keyframes sparkleFlicker{
+    0%,100%{ opacity:0; transform: scale(0.4); }
+    50%{ opacity:1; transform: scale(1.2); }
+  }
+
+  /* ===================== FALLING PETALS ===================== */
+  .falling-petal{
+    position:absolute;
+    top:-5%;
+    width:14px; height:14px;
+    background: radial-gradient(circle at 30% 30%, var(--rose-red-light), var(--rose-red) 70%);
+    border-radius: 60% 0 60% 0;
+    opacity:0;
+    z-index:6;
+    pointer-events:none;
+  }
+
+  /* ===================== GIFT BOX ===================== */
+  #giftBoxWrap{
+    position:absolute;
+    bottom:8%; left:50%;
+    transform: translate(-50%, 40px);
+    opacity:0;
+    z-index:4;
+    transition: opacity 2s ease, transform 2s var(--ease);
+  }
+  #giftBoxWrap.show{ opacity:1; transform: translate(-50%, 0); }
+
+  .box-glow{
+    position:absolute;
+    bottom:-20px; left:50%;
+    width:260px; height:60px;
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse, rgba(212,175,55,0.45), transparent 70%);
+    filter: blur(10px);
+    opacity:0;
+    transition: opacity 1.5s ease;
+  }
+  #giftBoxWrap.show .box-glow{ opacity:1; }
+
+  /* ===================== MESSAGE ===================== */
+  #messageWrap{
+    position:absolute;
+    top:50%; left:50%;
+    transform: translate(-50%,-50%);
+    width:min(640px, 88vw);
+    text-align:center;
+    z-index:10;
+    opacity:0;
+    pointer-events:none;
+    transition: opacity 1.5s ease;
+  }
+  #messageWrap.show{ opacity:1; pointer-events:auto; }
+
+  .msg-title{
+    font-family:'Great Vibes', cursive;
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    color: var(--gold);
+    text-shadow: 0 0 20px rgba(212,175,55,0.6);
+    margin-bottom: 1.6rem;
+    opacity:0;
+  }
+  .msg-line{
+    font-family:'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: clamp(1.05rem, 2.6vw, 1.45rem);
+    color:#f1e6c8;
+    margin: 0.55rem 0;
+    min-height: 1.6em;
+    white-space: pre-wrap;
+    letter-spacing: 0.3px;
+  }
+  .msg-line .cursor{
+    display:inline-block;
+    width:2px; height:1em;
+    background: var(--gold);
+    margin-left:2px;
+    animation: blink 0.8s steps(1) infinite;
+    vertical-align: middle;
+  }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  #openBtn{
+    margin-top: 2.2rem;
+    padding: 0.95rem 2.4rem;
+    font-family:'Cormorant Garamond', serif;
+    font-size: 1.15rem;
+    letter-spacing: 1px;
+    color: #0a0805;
+    background: linear-gradient(135deg, var(--gold-light), var(--gold) 60%, #b8902c);
+    border:none;
+    border-radius: 50px;
+    cursor:pointer;
+    box-shadow: 0 0 25px rgba(212,175,55,0.55), 0 8px 20px rgba(0,0,0,0.5);
+    opacity:0;
+    transform: translateY(14px);
+    transition: opacity 1s ease, transform 1s var(--ease), box-shadow .4s ease, scale .3s ease;
+  }
+  #openBtn.show{ opacity:1; transform: translateY(0); }
+  #openBtn:hover{ box-shadow: 0 0 40px rgba(212,175,55,0.85), 0 8px 24px rgba(0,0,0,0.55); scale:1.04; }
+  #openBtn:active{ scale:0.97; }
+
+  /* ===================== FINALE ===================== */
+  #finaleWrap{
+    position:absolute; inset:0;
+    z-index:20;
+    display:flex; align-items:center; justify-content:center;
+    opacity:0;
+    pointer-events:none;
+    background: radial-gradient(ellipse at center, rgba(20,10,5,0.4), rgba(0,0,0,0.85));
+    backdrop-filter: blur(2px);
+    transition: opacity 2s ease;
+  }
+  #finaleWrap.show{ opacity:1; pointer-events:auto; }
+  .finale-text{
+    text-align:center;
+    padding: 2rem;
+  }
+  .finale-text h2{
+    font-family:'Great Vibes', cursive;
+    font-size: clamp(1.8rem, 5.5vw, 3rem);
+    color: var(--gold-light);
+    text-shadow: 0 0 30px rgba(212,175,55,0.7);
+    margin-bottom: 1rem;
+    opacity:0;
+    transform: scale(0.9);
+    transition: opacity 1.6s ease, transform 1.6s var(--ease-soft);
+  }
+  .finale-text p{
+    font-family:'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: clamp(1.1rem, 3vw, 1.5rem);
+    color:#f1e6c8;
+    opacity:0;
+    transform: scale(0.9);
+    transition: opacity 1.6s ease 0.6s, transform 1.6s var(--ease-soft) 0.6s;
+  }
+  #finaleWrap.reveal .finale-text h2,
+  #finaleWrap.reveal .finale-text p{ opacity:1; transform: scale(1); }
+
+  .floating-heart{
+    position:absolute;
+    font-size: 1.4rem;
+    color: var(--rose-red-light);
+    opacity:0;
+    z-index:18;
+    pointer-events:none;
+    text-shadow: 0 0 10px rgba(196,30,58,0.8);
+  }
+
+  .gold-flare{
+    position:absolute;
+    width:3px; height:3px;
+    background: var(--gold-light);
+    border-radius:50%;
+    box-shadow: 0 0 12px 4px rgba(212,175,55,0.9);
+    z-index:17;
+    pointer-events:none;
+  }
+
+  /* skip link */
+  #skipBtn{
+    position:absolute;
+    bottom:18px; right:18px;
+    z-index:50;
+    background:transparent;
+    border:1px solid rgba(212,175,55,0.4);
+    color: rgba(244,229,161,0.7);
+    font-family:'Poppins',sans-serif;
+    font-size:0.75rem;
+    letter-spacing:0.5px;
+    padding:6px 14px;
+    border-radius:20px;
+    cursor:pointer;
+    opacity:0.6;
+    transition: opacity .3s ease;
+  }
+  #skipBtn:hover{ opacity:1; }
+
+  @media (max-width: 600px){
+    .finale-text{ padding:1rem; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="particles"></canvas>
+
+  <!-- ===================== ROSE SVG (drawn with stroke animation) ===================== -->
+  <div id="roseWrap">
+    <svg id="roseSvg" width="280" height="380" viewBox="0 0 280 380" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="petalGradOuter" cx="38%" cy="22%" r="85%">
+          <stop offset="0%" stop-color="#e8536a"/>
+          <stop offset="40%" stop-color="#b3192c"/>
+          <stop offset="75%" stop-color="#7a0e1c"/>
+          <stop offset="100%" stop-color="#4a0710"/>
+        </radialGradient>
+        <radialGradient id="petalGradMid" cx="40%" cy="20%" r="85%">
+          <stop offset="0%" stop-color="#f06b7e"/>
+          <stop offset="45%" stop-color="#c2253a"/>
+          <stop offset="100%" stop-color="#6e0d18"/>
+        </radialGradient>
+        <radialGradient id="petalGradInner" cx="45%" cy="15%" r="90%">
+          <stop offset="0%" stop-color="#ff8a9a"/>
+          <stop offset="50%" stop-color="#d33347"/>
+          <stop offset="100%" stop-color="#7a121f"/>
+        </radialGradient>
+        <linearGradient id="leafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#5a9c52"/>
+          <stop offset="55%" stop-color="#356b35"/>
+          <stop offset="100%" stop-color="#173317"/>
+        </linearGradient>
+        <filter id="petalShadow" x="-40%" y="-40%" width="180%" height="180%">
+          <feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#1a0306" flood-opacity="0.45"/>
+        </filter>
+      </defs>
+
+      <!-- Stem -->
+      <path id="stemPath" class="rose-path stem" d="M140,375 C137,300 146,255 137,205 C130,168 145,135 141,100"/>
+
+      <!-- Leaves -->
+      <path id="leaf1" class="rose-path leaf" style="fill:url(#leafGrad)" d="M136,262 C104,252 78,266 65,296 C100,304 132,294 136,262 Z M136,262 C118,270 100,282 86,296"/>
+      <path id="leaf2" class="rose-path leaf" style="fill:url(#leafGrad)" d="M141,222 C173,210 202,222 215,252 C178,262 150,250 141,222 Z M141,222 C158,232 175,246 190,256"/>
+
+      <!-- Petals: generated procedurally in JS, drawn inner-bud outward for a natural bloom -->
+      <g id="petalsGroup" filter="url(#petalShadow)"></g>
+    </svg>
+    <!-- sparkles container -->
+    <div id="sparkleContainer"></div>
+  </div>
+
+  <!-- ===================== GIFT BOX ===================== -->
+  <div id="giftBoxWrap">
+    <div class="box-glow"></div>
+    <svg width="220" height="180" viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="boxGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#1a1a1a"/>
+          <stop offset="100%" stop-color="#050505"/>
+        </linearGradient>
+        <linearGradient id="lidGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#222"/>
+          <stop offset="100%" stop-color="#0a0a0a"/>
+        </linearGradient>
+      </defs>
+      <!-- box body -->
+      <rect x="20" y="80" width="180" height="90" rx="6" fill="url(#boxGrad)" stroke="#D4AF37" stroke-width="2"/>
+      <rect x="100" y="80" width="20" height="90" fill="#D4AF37" opacity="0.85"/>
+      <!-- lid (animatable group) -->
+      <g id="lidGroup" style="transform-box: fill-box; transform-origin: 50% 100%; transition: transform 1.8s cubic-bezier(0.65,0,0.35,1);">
+        <rect x="12" y="55" width="196" height="26" rx="6" fill="url(#lidGrad)" stroke="#D4AF37" stroke-width="2"/>
+        <rect x="100" y="55" width="20" height="26" fill="#D4AF37" opacity="0.9"/>
+        <!-- bow -->
+        <g id="bowGroup">
+          <circle cx="110" cy="55" r="13" fill="#D4AF37"/>
+          <path d="M110,55 C95,40 70,42 75,58 C80,68 100,62 110,55 Z" fill="#D4AF37"/>
+          <path d="M110,55 C125,40 150,42 145,58 C140,68 120,62 110,55 Z" fill="#D4AF37"/>
+        </g>
+      </g>
+      <!-- wax seal -->
+      <circle id="waxSeal" cx="110" cy="68" r="10" fill="#a8181f" opacity="0" stroke="#D4AF37" stroke-width="1.5"/>
+    </svg>
+  </div>
+
+  <!-- ===================== MESSAGE ===================== -->
+  <div id="messageWrap">
+    <div class="msg-title">🌹 A Rose Just For You 🌹</div>
+    <div class="msg-line" data-text="Every flower fades… but my appreciation for you never will."></div>
+    <div class="msg-line" data-text="Thank you for being part of my life."></div>
+    <div class="msg-line" data-text="May happiness always find its way to your heart."></div>
+    <div class="msg-line" data-text="I hope this little rose brings a smile to your face."></div>
+    <div class="msg-line" data-text="With all my respect… ❤️ Forever Yours ❤️"></div>
+    <button id="openBtn">Open Your Heart ❤️</button>
+  </div>
+
+  <!-- ===================== FINALE ===================== -->
+  <div id="finaleWrap">
+    <div class="finale-text">
+      <h2>You deserve every beautiful thing in this world.</h2>
+      <p>I love you forever</p>
+    </div>
+  </div>
+
+  <button id="skipBtn">Skip Intro</button>
+</div>
+
+<script>
+/* ============================================================
+   LUXURY ROSE GIFT EXPERIENCE — Vanilla JS Orchestration
+   ============================================================ */
+(function(){
+  "use strict";
+
+  const stage = document.getElementById('stage');
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let W, H;
+
+  function resize(){
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* ---------------- Ambient golden dust particles ---------------- */
+  const dust = [];
+  const DUST_COUNT = 90;
+  for(let i=0;i<DUST_COUNT;i++){
+    dust.push({
+      x: Math.random()*W,
+      y: Math.random()*H,
+      r: Math.random()*1.6 + 0.4,
+      vx: (Math.random()-0.5)*0.15,
+      vy: (Math.random()-0.5)*0.15,
+      a: Math.random()*0.5 + 0.1,
+      pulse: Math.random()*Math.PI*2
+    });
+  }
+
+  /* extra petal/sparkle particle systems (canvas-based bursts) */
+  let burstParticles = [];
+
+  function spawnBurst(x, y, count, colorFn){
+    for(let i=0;i<count;i++){
+      const angle = Math.random()*Math.PI*2;
+      const speed = Math.random()*2.2 + 0.4;
+      burstParticles.push({
+        x, y,
+        vx: Math.cos(angle)*speed,
+        vy: Math.sin(angle)*speed - 0.6,
+        life: 1,
+        decay: Math.random()*0.01 + 0.006,
+        r: Math.random()*2.5 + 1,
+        color: colorFn ? colorFn() : 'rgba(212,175,55,'
+      });
+    }
+  }
+
+  function animateParticles(){
+    ctx.clearRect(0,0,W,H);
+
+    // dust
+    for(const p of dust){
+      p.x += p.vx; p.y += p.vy;
+      p.pulse += 0.01;
+      if(p.x < 0) p.x = W; if(p.x > W) p.x = 0;
+      if(p.y < 0) p.y = H; if(p.y > H) p.y = 0;
+      const alpha = p.a * (0.6 + 0.4*Math.sin(p.pulse));
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(212,175,55,${alpha})`;
+      ctx.shadowBlur = 6;
+      ctx.shadowColor = 'rgba(212,175,55,0.8)';
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+
+    // bursts (golden explosion particles)
+    burstParticles = burstParticles.filter(b => b.life > 0);
+    for(const b of burstParticles){
+      b.x += b.vx; b.y += b.vy;
+      b.vy += 0.01;
+      b.life -= b.decay;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, Math.max(b.r * b.life, 0), 0, Math.PI*2);
+      ctx.fillStyle = `rgba(244,229,161,${Math.max(b.life,0)})`;
+      ctx.shadowBlur = 8;
+      ctx.shadowColor = 'rgba(212,175,55,0.9)';
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+
+    requestAnimationFrame(animateParticles);
+  }
+  requestAnimationFrame(animateParticles);
+
+  /* ============================================================
+     ROSE DRAWING ANIMATION (SVG stroke-dasharray technique)
+     ============================================================ */
+  function prepareStrokeDraw(el, duration, delay){
+    const len = el.getTotalLength();
+    el.style.strokeDasharray = len;
+    el.style.strokeDashoffset = len;
+    el.style.transition = `stroke-dashoffset ${duration}s var(--ease), fill-opacity ${duration*0.6}s ease ${delay+duration*0.5}s`;
+    return len;
+  }
+
+  function drawElement(el, duration, delay, fillIn){
+    prepareStrokeDraw(el, duration, delay);
+    setTimeout(()=>{
+      requestAnimationFrame(()=>{
+        el.style.strokeDashoffset = '0';
+        if(fillIn) el.style.fillOpacity = (el.classList.contains('petal') ? '1' : '0.95');
+      });
+    }, delay*1000);
+  }
+
+  const roseWrap = document.getElementById('roseWrap');
+  const sparkleContainer = document.getElementById('sparkleContainer');
+  const petalsGroup = document.getElementById('petalsGroup');
+
+  /* ----------------------------------------------------------
+     Procedural petal generator
+     Builds a realistic rose head from layered, rotated petal
+     paths: a tight inner bud, a mid layer that opens outward,
+     and an outer layer that curls open like a real bloom.
+     ---------------------------------------------------------- */
+  const ROSE_CX = 141, ROSE_CY = 58; // center of the bloom on the stem
+
+  // base petal silhouette: tip pointing up at (0,-h), rounded curling sides
+  function petalPathD(width, height, curl){
+    const w = width/2;
+    return `M0,0 `+
+      `C${-w*1.05},${-height*0.18} ${-w*1.15},${-height*0.62} ${-w*0.25-curl},${-height*0.92} `+
+      `C${-w*0.1},${-height*1.04} ${w*0.1},${-height*1.04} ${w*0.25+curl},${-height*0.92} `+
+      `C${w*1.15},${-height*0.62} ${w*1.05},${-height*0.18} 0,0 Z`;
+  }
+
+  function makePetal({angle, dist, width, height, curl, gradient, rotJitter, scaleJitter}){
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('class','rose-path petal');
+    path.setAttribute('d', petalPathD(width, height, curl));
+    path.style.fill = `url(#${gradient})`;
+    path.style.fillOpacity = '0';
+    const rot = angle + rotJitter;
+    const scale = 1 + scaleJitter;
+    // translate to center, rotate around center, push out by dist along its own up-axis, scale
+    path.setAttribute('transform',
+      `translate(${ROSE_CX},${ROSE_CY}) rotate(${rot}) translate(0,${-dist}) scale(${scale})`
+    );
+    petalsGroup.appendChild(path);
+    return path;
+  }
+
+  function buildRoseLayers(){
+    const layers = [];
+
+    // Layer 0: innermost folded bud petals (tiny, tight, upright)
+    const innerCount = 4;
+    for(let i=0;i<innerCount;i++){
+      layers.push({
+        layer:0,
+        el: makePetal({
+          angle: (360/innerCount)*i + 10,
+          dist: 2,
+          width: 16, height: 20, curl: 1,
+          gradient: 'petalGradInner',
+          rotJitter: (Math.random()-0.5)*8,
+          scaleJitter: (Math.random()-0.5)*0.08
+        })
+      });
+    }
+
+    // Layer 1: mid petals, slightly larger, opening outward
+    const midCount = 6;
+    for(let i=0;i<midCount;i++){
+      layers.push({
+        layer:1,
+        el: makePetal({
+          angle: (360/midCount)*i + 25,
+          dist: 6,
+          width: 28, height: 30, curl: 3,
+          gradient: 'petalGradMid',
+          rotJitter: (Math.random()-0.5)*10,
+          scaleJitter: (Math.random()-0.5)*0.1
+        })
+      });
+    }
+
+    // Layer 2: outer petals, large and curling open like a full bloom
+    const outerCount = 8;
+    for(let i=0;i<outerCount;i++){
+      layers.push({
+        layer:2,
+        el: makePetal({
+          angle: (360/outerCount)*i,
+          dist: 11,
+          width: 40, height: 42, curl: 6,
+          gradient: 'petalGradOuter',
+          rotJitter: (Math.random()-0.5)*10,
+          scaleJitter: (Math.random()-0.5)*0.12
+        })
+      });
+    }
+
+    return layers;
+  }
+
+  function runRoseDrawing(){
+    let t = 0;
+    let lastEnd = 0; // tracks the real finish time (delay + duration) of the latest element
+
+    function schedule(el, duration, fillIn){
+      drawElement(el, duration, t, fillIn);
+      lastEnd = Math.max(lastEnd, t + duration);
+    }
+
+    // Stem: 0s -> 2.8s
+    schedule(document.getElementById('stemPath'), 2.8, false);
+    t = lastEnd + 0.3;
+
+    // Leaves unfurl naturally, one after another
+    schedule(document.getElementById('leaf1'), 1.7, true);
+    t = lastEnd + 0.6;
+    schedule(document.getElementById('leaf2'), 1.7, true);
+    t = lastEnd + 0.9;
+
+    // Build the rose head procedurally, then bloom it layer by layer:
+    // inner bud petals first, then mid, then outer — like a real flower opening.
+    const petalLayers = buildRoseLayers();
+    const grouped = { 0:[], 1:[], 2:[] };
+    petalLayers.forEach(p => grouped[p.layer].push(p.el));
+
+    [0,1,2].forEach(layerIdx=>{
+      grouped[layerIdx].forEach((el)=>{
+        const dur = layerIdx === 2 ? 1.1 : 0.9;
+        schedule(el, dur, true);
+        t += dur * 0.45; // each petal starts slightly before the previous one finishes
+      });
+      t = lastEnd + 0.4; // wait for the layer to fully finish before starting the next
+    });
+
+    // Only once every single stroke + fill has truly completed do we
+    // reveal sparkles, the breeze, and — after a graceful pause — the gift box.
+    const roseFullyDoneTime = (lastEnd + 1.2) * 1000;
+    setTimeout(()=>{
+      roseWrap.classList.add('breeze');
+      spawnSparkles();
+      startFallingPetals(14);
+      setTimeout(()=>{ showGiftBox(); }, 3200);
+    }, roseFullyDoneTime);
+  }
+
+  function spawnSparkles(){
+    const positions = [
+      [40,40],[230,60],[60,160],[210,180],[120,20],[20,220],[240,230],[130,260]
+    ];
+    positions.forEach(([x,y], i)=>{
+      const s = document.createElement('div');
+      s.className = 'sparkle';
+      s.style.left = x+'px';
+      s.style.top = y+'px';
+      s.style.animationDelay = (i*0.25)+'s';
+      sparkleContainer.appendChild(s);
+    });
+  }
+
+  /* ---------------- Falling petals (DOM-based, CSS animated) ---------------- */
+  function startFallingPetals(count){
+    for(let i=0;i<count;i++){
+      setTimeout(()=> createFallingPetal(), i*350);
+    }
+    // keep a gentle continuous trickle
+    setInterval(()=> createFallingPetal(), 1400);
+  }
+
+  function createFallingPetal(){
+    const petal = document.createElement('div');
+    petal.className = 'falling-petal';
+    const startX = Math.random()*window.innerWidth;
+    const driftX = (Math.random()-0.5)*200;
+    const duration = Math.random()*6 + 7;
+    const rotateAmt = Math.random()*720 - 360;
+    const size = Math.random()*10 + 10;
+    petal.style.left = startX+'px';
+    petal.style.width = size+'px';
+    petal.style.height = size+'px';
+    petal.style.opacity = (Math.random()*0.5+0.4).toFixed(2);
+    stage.appendChild(petal);
+
+    let start = null;
+    function step(ts){
+      if(!start) start = ts;
+      const elapsed = (ts - start)/1000;
+      const progress = elapsed/duration;
+      if(progress >= 1){ petal.remove(); return; }
+      const y = progress * (window.innerHeight + 60) - 60;
+      const x = startX + Math.sin(progress*Math.PI*2)* (driftX/2);
+      const rot = rotateAmt * progress;
+      petal.style.transform = `translate(${x-startX}px, ${y}px) rotate(${rot}deg)`;
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ============================================================
+     GIFT BOX SEQUENCE
+     ============================================================ */
+  const giftBoxWrap = document.getElementById('giftBoxWrap');
+  const lidGroup = document.getElementById('lidGroup');
+  const waxSeal = document.getElementById('waxSeal');
+
+  function showGiftBox(){
+    giftBoxWrap.classList.add('show');
+    setTimeout(()=>{
+      // move rose down toward box
+      roseWrap.classList.remove('breeze');
+      roseWrap.classList.add('toBox');
+      spawnBurst(window.innerWidth/2, window.innerHeight*0.45, 30, ()=> 'rgba(244,229,161,');
+
+      setTimeout(()=>{
+        roseWrap.classList.add('hideRose');
+        closeLid();
+      }, 2600);
+    }, 1400);
+  }
+
+  function closeLid(){
+    setTimeout(()=>{
+      lidGroup.style.transform = 'translateY(0px)';
+      waxSeal.style.transition = 'opacity 1s ease';
+      waxSeal.style.opacity = '1';
+      waxSeal.style.filter = 'drop-shadow(0 0 8px rgba(212,175,55,0.9))';
+
+      setTimeout(()=>{
+        // pause for 2 seconds, then open again
+        openLidAndRise();
+      }, 2000);
+    }, 600);
+  }
+
+  function openLidAndRise(){
+    // golden light escapes
+    spawnBurst(window.innerWidth/2, window.innerHeight*0.62, 60, ()=> 'rgba(244,229,161,');
+    waxSeal.style.opacity = '0';
+    lidGroup.style.transform = 'translate(-26px,-58px) rotate(-28deg)';
+
+    setTimeout(()=>{
+      spawnBurst(window.innerWidth/2, window.innerHeight*0.6, 90, ()=> 'rgba(212,175,55,');
+      roseWrap.classList.remove('toBox','hideRose');
+      roseWrap.classList.add('riseAgain');
+
+      setTimeout(()=>{
+        revealMessage();
+      }, 2200);
+    }, 900);
+  }
+
+  /* ============================================================
+     MESSAGE TYPEWRITER
+     ============================================================ */
+  const messageWrap = document.getElementById('messageWrap');
+  const titleEl = document.querySelector('.msg-title');
+  const lines = document.querySelectorAll('.msg-line');
+  const openBtn = document.getElementById('openBtn');
+
+  function revealMessage(){
+    messageWrap.classList.add('show');
+    titleEl.style.transition = 'opacity 1.6s ease';
+    setTimeout(()=> titleEl.style.opacity = '1', 200);
+
+    let delay = 1400;
+    lines.forEach((line, idx)=>{
+      setTimeout(()=> typeLine(line), delay);
+      delay += line.dataset.text.length * 38 + 700;
+    });
+
+    setTimeout(()=>{
+      openBtn.classList.add('show');
+    }, delay + 400);
+  }
+
+  function typeLine(line){
+    const text = line.dataset.text;
+    let i = 0;
+    const cursor = document.createElement('span');
+    cursor.className = 'cursor';
+    line.appendChild(cursor);
+
+    function typeChar(){
+      if(i < text.length){
+        cursor.insertAdjacentText('beforebegin', text[i]);
+        i++;
+        setTimeout(typeChar, 32 + Math.random()*22);
+      } else {
+        setTimeout(()=> cursor.remove(), 600);
+      }
+    }
+    typeChar();
+  }
+
+  /* ============================================================
+     FINALE — "Open Your Heart" button sequence
+     ============================================================ */
+  const finaleWrap = document.getElementById('finaleWrap');
+
+  openBtn.addEventListener('click', ()=>{
+    openBtn.disabled = true;
+    openBtn.style.pointerEvents = 'none';
+
+    // camera zoom toward rose
+    roseWrap.classList.add('finalBloom');
+    roseWrap.style.transition = 'transform 3.2s var(--ease-soft), top 3.2s var(--ease-soft)';
+    roseWrap.style.top = '42%';
+    roseWrap.style.zIndex = '15';
+
+    // fade message
+    messageWrap.style.transition = 'opacity 1.4s ease';
+    messageWrap.style.opacity = '0';
+
+    // explosion of petals + golden lights + hearts
+    for(let i=0;i<60;i++){
+      setTimeout(()=> createFallingPetal(), i*60);
+    }
+    floatHearts(18);
+    danceGoldLights(40);
+
+    setTimeout(()=>{
+      finaleWrap.classList.add('show');
+      setTimeout(()=> finaleWrap.classList.add('reveal'), 300);
+    }, 2600);
+  });
+
+  function floatHearts(count){
+    for(let i=0;i<count;i++){
+      setTimeout(()=>{
+        const h = document.createElement('div');
+        h.className = 'floating-heart';
+        h.textContent = '❤️';
+        const x = Math.random()*window.innerWidth;
+        h.style.left = x+'px';
+        h.style.top = window.innerHeight+20+'px';
+        h.style.opacity = (Math.random()*0.5+0.5).toFixed(2);
+        stage.appendChild(h);
+
+        let start=null;
+        const duration = Math.random()*4+4;
+        const drift = (Math.random()-0.5)*150;
+        function step(ts){
+          if(!start) start = ts;
+          const elapsed=(ts-start)/1000;
+          const progress = elapsed/duration;
+          if(progress>=1){ h.remove(); return; }
+          const y = window.innerHeight+20 - progress*(window.innerHeight+120);
+          const x2 = x + Math.sin(progress*Math.PI*2)*drift;
+          h.style.transform = `translate(${x2-x}px, ${y - (window.innerHeight+20)}px) scale(${0.8+progress*0.5})`;
+          requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }, i*150);
+    }
+  }
+
+  function danceGoldLights(count){
+    for(let i=0;i<count;i++){
+      setTimeout(()=>{
+        spawnBurst(Math.random()*window.innerWidth, Math.random()*window.innerHeight, 6, ()=> 'rgba(212,175,55,');
+      }, i*90);
+    }
+  }
+
+  /* ============================================================
+     SKIP INTRO
+     ============================================================ */
+  document.getElementById('skipBtn').addEventListener('click', ()=>{
+    revealMessage();
+    document.getElementById('skipBtn').style.display = 'none';
+  });
+
+  /* ============================================================
+     KICKOFF
+     ============================================================ */
+  window.addEventListener('load', ()=>{
+    setTimeout(()=>{
+      runRoseDrawing();
+    }, 1000);
+  });
+
+})();
+</script>
+</body>
+</html>
